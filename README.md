@@ -18,8 +18,12 @@ Ursprünglicher Projektstand: Dezember 2024. Überarbeitet: November 2026.
 **Die Daten sind größtenteils künstlich erzeugt.** Das habe ich geprüft:
 
 - Die ersten 50 Zeilen sind identisch mit dem bekannten Übungsdatensatz *50_Startups*. Verglichen habe ich mit [dieser öffentlichen Kopie](https://github.com/krishnaik06/Multiple-Linear-Regression/blob/master/50_Startups.csv). Ob diese 50 Zeilen selbst auf echten Unternehmen beruhen, ist unklar.
-- Bei den nächsten 946 Zeilen liegen *Administration*, *Marketing Spend* und *Profit* exakt auf einer Geraden über *R&D Spend*. Die größte Abweichung beträgt 0,0001 $. Bei echten Firmen kommt das nicht vor.
+- Bei den 946 Zeilen danach liegen *Administration*, *Marketing Spend* und *Profit* exakt auf einer Geraden über *R&D Spend*. Die größte Abweichung beträgt 0,0001 $. Bei echten Firmen kommt das nicht vor.
 - Die letzten 3 Zeilen sind Ausreißer mit sehr hohen Werten bei Verwaltung und Gewinn, zum Beispiel 476.485 $ Gewinn.
+
+Diese Aufteilung (50 + 946 + 3 = 999) gilt nach dem Entfernen des Duplikats. Die doppelte Zeile gehört zum erzeugten Teil. In der Originaldatei sind es also 50 + 947 + 3 = 1000 Zeilen.
+
+Die Ausreißer bleiben bewusst im Datensatz. Ohne sie sähen die Kennzahlen besser aus, das wäre aber geschönt.
 
 ## Vorgehen
 
