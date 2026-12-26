@@ -1,81 +1,59 @@
-# Gewinn von Unternehmen schätzen
+# Gewinnprognose für Unternehmen
 
-Kleines Lernprojekt zur multiplen linearen Regression. Das Modell schätzt den Gewinn (*Profit*) eines Unternehmens aus vier Merkmalen:
+Wie gut lässt sich der Gewinn eines Unternehmens im nächsten Geschäftsjahr aus seinen bisherigen Finanzkennzahlen vorhersagen? Mich hat vor allem interessiert, ob ein Machine-Learning-Modell besser abschneidet, als einfach den Gewinn aus dem Vorjahr zu übernehmen.
 
-- *R&D Spend*: Ausgaben für Forschung und Entwicklung
-- *Administration*: Verwaltungskosten
-- *Marketing Spend*: Marketingausgaben
-- *State*: US-Bundesstaat (California, Florida oder New York)
+## Warum ich den ursprünglichen Datensatz gewechselt habe
 
-Ursprünglicher Projektstand: Dezember 2024. Überarbeitet: November 2026.
+Angefangen habe ich mit dem Übungsdatensatz `1000_Companies.csv` und kam dort auf ein R² von 0,80. Beim genaueren Blick ist mir aufgefallen, dass viele Werte ungewöhnlich stark zusammenhängen. Ohne ein Duplikat bleiben 999 Zeilen. Bei 946 davon lassen sich Verwaltung, Marketing und Gewinn exakt aus den Forschungsausgaben berechnen. Vermutlich wurden sie künstlich erzeugt. Ein gutes R² sagt dann wenig über echte Unternehmen aus. Die Rechnung dazu steht im [Notebook](notebooks/analyse.ipynb).
 
 ## Daten
 
-`data/1000_Companies.csv` hat 1000 Zeilen und 5 Spalten, ohne fehlende Werte. Eine Zeile kommt doppelt vor und wird im Notebook entfernt, danach bleiben 999 Zeilen.
+Die neuen Daten sind Jahresabschlüsse von Unternehmen, die an die US-Börsenaufsicht SEC berichten. Ich habe sie über einen [frei verfügbaren Datensatz auf Hugging Face](https://huggingface.co/datasets/CyberMax-tools/figurewell-sec-xbrl-financials) (CC0) geladen. Untersucht habe ich 2.293 Unternehmen mit den Geschäftsjahren 2024 und 2025, jeweils bis zum 31. Dezember. Der Finanz- und Immobiliensektor (Branchencodes 6000 bis 6999) fehlt, weil besonders bei Banken der gemeldete Umsatz nicht vergleichbar ist.
 
-**Die genaue Herkunft der Datei ist unklar.** Sie ist im Netz als Übungsdatensatz verbreitet. Eine eindeutige Originalquelle oder ein bestimmtes Tutorial konnte ich nicht nachweisen.
-
-**Die Daten sind größtenteils künstlich erzeugt.** Das habe ich geprüft:
-
-- Die ersten 50 Zeilen sind identisch mit dem bekannten Übungsdatensatz *50_Startups*. Verglichen habe ich mit [dieser öffentlichen Kopie](https://github.com/krishnaik06/Multiple-Linear-Regression/blob/master/50_Startups.csv). Ob diese 50 Zeilen selbst auf echten Unternehmen beruhen, ist unklar.
-- Bei den 946 Zeilen danach liegen *Administration*, *Marketing Spend* und *Profit* exakt auf einer Geraden über *R&D Spend*. Die größte Abweichung beträgt 0,0001 $. Bei echten Firmen kommt das nicht vor.
-- Die letzten 3 Zeilen sind Ausreißer mit sehr hohen Werten bei Verwaltung und Gewinn, zum Beispiel 476.485 $ Gewinn.
-
-Diese Aufteilung (50 + 946 + 3 = 999) gilt nach dem Entfernen des Duplikats. Die doppelte Zeile gehört zum erzeugten Teil. In der Originaldatei sind es also 50 + 947 + 3 = 1000 Zeilen.
-
-Die Ausreißer bleiben bewusst im Datensatz. Ohne sie sähen die Kennzahlen besser aus, das wäre aber geschönt.
+Eingaben sind Umsatz, Forschungsausgaben, Verwaltungs- und Vertriebskosten, Gewinn und Bundesstaat aus 2024. Vorhergesagt wird der Gewinn 2025. Fehlende Werte werden nicht als 0 gezählt, sondern mit dem Median gefüllt und markiert.
 
 ## Vorgehen
 
-Alles steht im Notebook `companies profits.ipynb`:
-
-1. Daten laden und prüfen (fehlende Werte, Duplikate, Herkunft der Zeilen)
-2. Aufteilen in Training und Test (80/20, `random_state=0`), **bevor** irgendetwas kodiert wird
-3. *State* mit `OneHotEncoder(drop="first", handle_unknown="ignore")` kodieren, zusammen mit der Regression in einer Pipeline. So lernt der Encoder nur auf den Trainingsdaten.
-4. Lineare Regression trainieren
-5. MAE, RMSE und R² auf dem Testset berechnen und mit einer Baseline vergleichen, die immer den durchschnittlichen Gewinn der Trainingsdaten vorhersagt
+80 % der Unternehmen sind Trainingsdaten, 20 % Testdaten. Die Modelle habe ich nur mit fünffacher Kreuzvalidierung auf den Trainingsdaten ausgewählt. Das Testset kam erst ganz am Ende dran. Mutter- und Tochterfirmen mit gleichem Umsatz bleiben immer zusammen auf einer Seite.
 
 ## Ergebnisse
 
-Testset mit 200 Zeilen:
+MAE und Median Absolute Error (MedAE) in Mio. USD:
 
-| | MAE | RMSE | R² |
-|---|---:|---:|---:|
-| Baseline (immer Mittelwert) | 37.834 $ | 51.218 $ | −0,01 |
-| Lineare Regression | 3.044 $ | 22.665 $ | 0,80 |
+| Modell | MAE (Kreuzvalidierung) | MAE (Test) | MedAE (Test) | R² (Test) |
+|---|---:|---:|---:|---:|
+| **Gewinn bleibt gleich** | **285 ± 91** | **198** | **28** | **0,63** |
+| Random Forest | 363 ± 159 | 224 | 45 | 0,62 |
+| Ridge Regression | 400 ± 131 | 271 | 120 | 0,56 |
+| Lineare Regression | 418 ± 85 | 282 | 141 | 0,59 |
+| Mittelwert | 940 ± 216 | 643 | 500 | −0,11 |
 
-R² ist hier der Anteil der Streuung im Gewinn, den das Modell erklärt. Es ist keine Genauigkeit in Prozent.
+![Vorhergesagter und tatsächlicher Gewinn im Testset](images/test_vorhersage.png)
 
-Der Fehler hängt stark davon ab, woher eine Zeile stammt:
+## Was mir aufgefallen ist
 
-| Testzeilen | Anzahl | mittlerer absoluter Fehler | größter Fehler |
-|---|---:|---:|---:|
-| künstlich erzeugt (linear) | 190 | 205 $ | 585 $ |
-| aus *50_Startups* | 8 | 15.178 $ | 30.005 $ |
-| Ausreißer | 2 | 224.146 $ | 226.305 $ |
+- Kein Modell war besser als die einfache Annahme, dass der Gewinn gleich bleibt.
+- Wenige große Unternehmen bestimmen den MAE. In der Kreuzvalidierung machen die größten 1 % der Fehler rund 40 % des Gesamtfehlers aus. Deshalb habe ich auch den Median betrachtet.
+- Bei 85 % der Trainingsunternehmen bleibt es in beiden Jahren bei Gewinn oder bei Verlust. Die Wechsel dazwischen sagen die Modelle schlecht vorher.
 
-![Tatsächlicher vs. vorhergesagter Gewinn](images/actual_vs_predicted.png)
+## Grenzen
 
-Die erzeugten Zeilen sagt das Modell fast perfekt vorher, weil sie selbst aus einer linearen Formel stammen. Die beiden Ausreißer verfehlt es um jeweils über 220.000 $. Sie machen den größten Teil des RMSE aus.
+- Es gibt nur zwei Geschäftsjahre. Das Ergebnis gilt für andere Unternehmen im selben Zeitraum, nicht für spätere Jahre.
+- Forschungsausgaben fehlen bei 55 % und Verwaltungs- und Vertriebskosten bei 32 % der Unternehmen.
+- Die Werte für 2024 stammen aus den Berichten für 2025. Manche wurden nachträglich korrigiert.
+- Unternehmen, die 2025 keinen Bericht mehr abgegeben haben, fehlen. Branchen werden nicht unterschieden.
 
-Die alte Version des Notebooks kam auf R² 0,91. Seit das Duplikat entfernt ist, verschiebt sich die Aufteilung: Im alten Testset lag nur einer der drei Ausreißer, jetzt sind es zwei.
+## Ausführen
 
-Die Koeffizienten stehen mit Spaltennamen im Notebook. Einzeln interpretieren sollte man sie nicht, weil *R&D Spend* und *Marketing Spend* fast perfekt miteinander korrelieren.
-
-## Installation und Start
+Getestet mit Python 3.11.
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-pip install notebook
-jupyter notebook "companies profits.ipynb"
+
+python src/modellvergleich.py --test   # Ergebnisse berechnen
+pytest
 ```
 
-Das Notebook muss aus dem Repo-Ordner gestartet werden, weil die CSV über den relativen Pfad `data/1000_Companies.csv` geladen wird. Getestet mit Python 3.11 und den Versionen aus `requirements.txt`: Kernel neu gestartet und alle Zellen der Reihe nach ausgeführt, ohne Fehler.
-
-## Grenzen
-
-- Das ist ein Lernprojekt. Weil die Daten größtenteils künstlich sind, ist das Modell **keine verlässliche Prognose für echte Unternehmen**.
-- Echte Gewinne hängen von viel mehr ab als von drei Kostenarten und dem Bundesstaat.
-- Auf den wenigen Zeilen, die nicht aus der linearen Formel stammen, liegt der Fehler bei mehreren tausend bis über 200.000 $.
+Die aufbereiteten Daten liegen in `data/unternehmen.csv`. Neu erstellen lassen sie sich mit `python src/daten_laden.py` und `python src/daten_aufbereiten.py`.

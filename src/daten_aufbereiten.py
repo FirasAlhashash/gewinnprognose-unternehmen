@@ -65,8 +65,8 @@ def erstelle_tabelle(werte, berichte):
 
     tabelle = tabelle.dropna(subset=["umsatz_2024", "gewinn_2024", "gewinn_2025"])
     tabelle = tabelle[tabelle["umsatz_2024"] > 0]
-    # Bei Banken und Versicherungen (Branchencode 6000 bis 6999) steckt im Umsatz-Tag
-    # oft nur ein kleiner Teil der Einnahmen, deshalb sind sie nicht vergleichbar.
+    # Finanz- und Immobiliensektor (Branchencode 6000 bis 6999): Bei Banken steckt im Umsatz-Tag
+    # oft nur ein kleiner Teil der Einnahmen, die Werte sind nicht vergleichbar.
     tabelle = tabelle[~tabelle["sic"].str.startswith("6")]
     # Bei Korrekturen (10-K/A) zählt der zuletzt eingereichte Bericht.
     tabelle = tabelle.sort_values("accepted_utc").drop_duplicates("cik", keep="last")
