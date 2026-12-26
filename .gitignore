@@ -1,5 +1,10 @@
 .venv/
 venv/
 env/
+.env
 __pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
+
+# lokaler Download, wird von src/daten_laden.py erzeugt
+data/roh/
